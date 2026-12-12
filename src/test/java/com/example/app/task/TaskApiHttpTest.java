@@ -631,6 +631,7 @@ class TaskApiHttpTest {
         return send("POST", path, body);
     }
 
+    /** 全部真实 HTTP 请求的统一出口：方法 + 路径 + 可选 JSON 文本体（UTF-8），body 为 null 时不发体。 */
     HttpResponse<String> send(String method, String path, String body) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Content-Type", "application/json;charset=UTF-8")

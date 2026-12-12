@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(basePackages = "com.example.app.task")
 public class TaskApiAdvice {
 
+    /**
+     * 字段级校验失败 → 400，响应体 {errors:{字段:中文文案}}。
+     * 规则遇首个非法字段即抛出，所以一次请求至多报告一个字段错误。
+     */
     @ExceptionHandler(TaskFieldException.class)
     public ResponseEntity<Map<String, Object>> onFieldError(TaskFieldException error) {
         return ResponseEntity.badRequest()

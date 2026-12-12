@@ -124,6 +124,7 @@ public final class TaskRules {
         return value.codePointCount(0, value.length());
     }
 
+    /** 是否含 ISO 控制字符（如换行、制表符），防标签携带可用于伪造日志或终端转义的字符。 */
     private static boolean containsControlCharacter(String value) {
         return value.chars().anyMatch(Character::isISOControl);
     }

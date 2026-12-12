@@ -16,10 +16,12 @@ public record Task(String taskId,
                    Instant createdAt,
                    Instant updatedAt) {
 
+    /** 规范化构造：null 标签归一为空数组，且一律持不可变拷贝，构造完成后不受外部列表变动影响。 */
     public Task {
         tags = tags == null ? List.of() : List.copyOf(tags);
     }
 
+    /** 新建任务：createdAt 与 updatedAt 取同一时刻 now。 */
     static Task newOf(String taskId, String title, List<String> tags, TaskPriority priority,
                       LocalDate dueDate, Instant now) {
         return new Task(taskId, title, tags, priority, dueDate, now, now);

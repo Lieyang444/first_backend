@@ -28,16 +28,19 @@ public class TaskController {
         this.service = service;
     }
 
+    /** POST /api/tasks：创建成功返回 201 与完整任务视图；字段非法由 advice 转 400。 */
     @PostMapping
     public ResponseEntity<Task> create(@RequestBody CreateTaskRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
 
+    /** GET /api/tasks：全量列表（updatedAt 倒序），无任务时返回空 items 而非 404。 */
     @GetMapping
     public TaskListView list() {
         return new TaskListView(service.list());
     }
 
+    /** GET /api/tasks/{taskId}：单个任务视图；读不到由 advice 转 404。 */
     @GetMapping("/{taskId}")
     public Task detail(@PathVariable String taskId) {
         return service.detail(taskId);
@@ -49,6 +52,7 @@ public class TaskController {
         return service.update(taskId, body);
     }
 
+    /** DELETE /api/tasks/{taskId}：删除成功返回 204 无响应体；不存在由 advice 转 404。 */
     @DeleteMapping("/{taskId}")
     public ResponseEntity<Void> delete(@PathVariable String taskId) {
         service.delete(taskId);

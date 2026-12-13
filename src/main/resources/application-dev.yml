@@ -1,0 +1,14 @@
+# add-homepage-top-spots design D-11：dev profile 的唯一职责是把**既有**种子脚本灌进内嵌库，
+# 用于首页榜单填充态的端到端证据（tasks 3.3）。不新造第二份种子、不碰生产配置、不碰 Flyway 迁移。
+#
+# 生效条件：SPRING_PROFILES_ACTIVE=dev（等价 --spring.profiles.active=dev）。
+# 本沙箱内 `mvn spring-boot:run` 因插件依赖需联网而不可用，实测用
+#   java -cp target/classes:<依赖列表> com.example.app.Application --spring.profiles.active=dev
+# 相对路径基准 = 进程 cwd（mvn 的 basedir 与 java 启动都用 backend/），故 ../scripts/。
+# optional: 前缀让脚本缺失时静默跳过，不让本地启动硬失败；生产 MySQL 形态永远不加载它。
+spring:
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      data-locations: optional:file:../scripts/seed_homepage.sql

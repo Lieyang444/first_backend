@@ -2,6 +2,10 @@ server:
   port: 8080
 
 spring:
+  threads:
+    virtual:
+      # B2（TECH_SELECTION）：虚拟线程以近零成本提升 IO 并发（2026-12-13 落地）
+      enabled: true
   ai:
     model:
       # 缺省不装配任何 AI 模型：构建与测试永不触网（TECH_SELECTION B6 / ADR-0005）。

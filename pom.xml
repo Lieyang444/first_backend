@@ -18,7 +18,8 @@
   <description>Spring Boot backend of my-first-project (change: set-up-toolchain)</description>
 
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <!-- B2（TECH_SELECTION）：Java 25 LTS 基线（2026-12-13 落地） -->
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Spring AI 2.1.x 是 Boot 4.2.x 的官方兼容线（ADR-0005）；版本仅此一处声明 -->
     <spring-ai.version>2.1.0</spring-ai.version>

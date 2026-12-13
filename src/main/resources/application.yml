@@ -6,6 +6,17 @@ spring:
     virtual:
       # B2（TECH_SELECTION）：虚拟线程以近零成本提升 IO 并发（2026-12-13 落地）
       enabled: true
+  datasource:
+    # D-1（add-homepage-data-aggregation）双形态：生产 MySQL 由 SPRING_DATASOURCE_URL/USERNAME/PASSWORD
+    # 环境变量整体覆盖（无码分支，沿用 AI 通道惯例）；缺省 H2 内存 MODE=MySQL 保 ApplicationContextTest
+    # 零配置冒烟与本地 bootRun。DB_CLOSE_DELAY=-1 让内嵌库随 JVM 存活而非单连接关闭。
+    url: jdbc:h2:mem:myfirst;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
   ai:
     model:
       # 缺省不装配任何 AI 模型：构建与测试永不触网（TECH_SELECTION B6 / ADR-0005）。
@@ -21,3 +32,9 @@ spring:
       audio:
         speech: none
         transcription: none
+
+homepage:
+  aggregation:
+    # D-8（add-homepage-data-aggregation）：每日 02:00 聚合，自然日口径钉 Asia/Shanghai（假设 A6）
+    cron: "0 0 2 * * *"
+    zone: Asia/Shanghai

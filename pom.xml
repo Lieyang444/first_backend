@@ -47,6 +47,34 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-starter-model-openai</artifactId>
     </dependency>
+    <!-- 数据层底座（change: add-homepage-data-aggregation D-1/D-2）：JdbcTemplate 系 + Flyway 迁移。
+         生产 MySQL 走 env，dev/test 缺省 H2 MODE=MySQL（application.yml），版本均由 Boot BOM 管理 -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    <!-- Boot 4 auto-config 模块化：Flyway 自动装配在 spring-boot-flyway，须经此 starter 引入
+        （实测仅 flyway-core 不触发迁移）；starter 自带 flyway-core -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+    </dependency>
+    <!-- Flyway 10+ 起 MySQL 方言独立成件，生产形态必需；H2 支持在 flyway-core 内 -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-mysql</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <!-- dev/test 缺省内嵌库（D-1 双形态），bootRun 零配置亦可用，故 runtime 而非 test -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>

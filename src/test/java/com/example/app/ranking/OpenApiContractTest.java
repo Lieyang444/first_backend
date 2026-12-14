@@ -18,7 +18,9 @@ import org.junit.jupiter.api.Test;
 class OpenApiContractTest {
 
     /** GREEN 2.7 落地契约文件后由 `sha256sum contracts/home-ranking.openapi.yaml` 计算替换。 */
-    static final String LOCKED_SHA256 = "a1ca536861729fb1ee9734d1f9337400dad246b833a1eee4cd2a9c29ee4f875d";
+    // unify-spot-display-name-en：TopSpotItem 预留可选可空 title_en（后端尚未返回该字段），
+    // 契约文本变了故锁值随之更新；后端主代码与本测试的语义断言均未改动。
+    static final String LOCKED_SHA256 = "8015c9664e3b20d0883611da005e8ff33479a4bde2964fd34374dae7b09ece37";
 
     static Path locateContractsFile() {
         Path dir = Paths.get("").toAbsolutePath();

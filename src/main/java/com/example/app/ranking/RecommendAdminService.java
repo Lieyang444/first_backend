@@ -3,18 +3,21 @@ package com.example.app.ranking;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * add-homepage-data-aggregation（D-6）：推荐位管理写路径。手写校验（task 包惯例，不引
  * Bean Validation）——错误码是契约封闭枚举，注解式映射反而绕。全部校验先于写入且写路径
  * 是单条 DML，"失败零半成品行"天然成立（design D-6 单事务要求的等价简化）。
  * 任何成功写入（POST/PUT/PATCH/DELETE）都失效榜单缓存——spec「写后 5s 内可见」。
+ *
+ * <p>四条出参在 add-typed-controller-responses §6.2 之前是 {@code String}：本类自己往
+ * {@code LinkedHashMap} 里按十键顺序 {@code put}、再 {@code mapper.writeValueAsString}，所以本类当时
+ * 同时持有"写入编排"和"对外形状"两件事，键序与键集合没有任何编译期产物保证。现在形状在
+ * {@link RankingViews.RecommendSlotView}（其声明序就是表列序），序列化交给 MVC 的消息转换器，
+ * 本类因此不再持有 {@code ObjectMapper}；入参侧的三个 {@code JsonNode} 未动（proposal Out of Scope 第 1 条）。
  */
 @Service
 class RecommendAdminService {
@@ -24,44 +27,42 @@ class RecommendAdminService {
 
     private final RecommendSlotRepository slots;
     private final RankingCache cache;
-    private final ObjectMapper mapper;
 
-    RecommendAdminService(RecommendSlotRepository slots, RankingCache cache, ObjectMapper mapper) {
+    RecommendAdminService(RecommendSlotRepository slots, RankingCache cache) {
         this.slots = slots;
         this.cache = cache;
-        this.mapper = mapper;
     }
 
     /** POST：校验全量 → insert → 回读（updated_at 取库默认值，不自行造时间）。 */
-    String create(JsonNode body) {
+    RankingViews.RecommendSlotView create(JsonNode body) {
         long id = slots.insert(validate(fullFrom(body, null)));
         cache.invalidateAll();
-        return view(load(id));
+        return RankingViews.RecommendSlotView.from(load(id));
     }
 
     /** GET 列表：page 过滤，id 升序（管理台稳定分页序）。 */
-    String list(String page) {
-        List<Map<String, Object>> views = new ArrayList<>();
+    List<RankingViews.RecommendSlotView> list(String page) {
+        List<RankingViews.RecommendSlotView> views = new ArrayList<>();
         for (RecommendSlot slot : slots.findByPage(page)) {
-            views.add(viewMap(slot));
+            views.add(RankingViews.RecommendSlotView.from(slot));
         }
-        return mapper.writeValueAsString(views);
+        return views;
     }
 
     /** PUT：全量替换（校验同 POST），PATCH 语义走 {@link #patch}。 */
-    String replace(long id, JsonNode body) {
+    RankingViews.RecommendSlotView replace(long id, JsonNode body) {
         RecommendSlot current = load(id);
         RecommendSlot next = validate(fullFrom(body, id));
         slots.update(next);
         cache.invalidateAll();
-        return view(load(current.id()));
+        return RankingViews.RecommendSlotView.from(load(current.id()));
     }
 
     /**
      * PATCH：以现值为底合并 supplied 字段后过同一套全量校验——"局部更新产生非法组合"
      * （如把 start_at 改到 end_at 之后）也被同一码点拦住，无需单独一套 PATCH 规则。
      */
-    String patch(long id, JsonNode body) {
+    RankingViews.RecommendSlotView patch(long id, JsonNode body) {
         RecommendSlot current = load(id);
         RecommendSlot merged = new RecommendSlot(
                 id,
@@ -76,7 +77,7 @@ class RecommendAdminService {
                 current.updatedAt());
         slots.update(validate(merged));
         cache.invalidateAll();
-        return view(load(id));
+        return RankingViews.RecommendSlotView.from(load(id));
     }
 
     /** DELETE：404 语义先行（不存在不得静默成功）。 */
@@ -144,24 +145,9 @@ class RecommendAdminService {
         }
     }
 
-    // ---------- 视图（snake_case 契约形状；updated_at 为库内真值） ----------
-
-    private String view(RecommendSlot slot) {
-        return mapper.writeValueAsString(viewMap(slot));
-    }
-
-    private static Map<String, Object> viewMap(RecommendSlot slot) {
-        Map<String, Object> view = new LinkedHashMap<>();
-        view.put("id", slot.id());
-        view.put("page", slot.page());
-        view.put("slot_key", slot.slotKey());
-        view.put("item_type", slot.itemType());
-        view.put("item_id", slot.itemId());
-        view.put("position", slot.position());
-        view.put("start_at", slot.startAt().toString());
-        view.put("end_at", slot.endAt().toString());
-        view.put("enabled", slot.enabled());
-        view.put("updated_at", slot.updatedAt() == null ? null : slot.updatedAt().toString());
-        return view;
-    }
+    // ---------- 视图 ----------
+    //
+    // 这里原来是 view()/viewMap()：一个 LinkedHashMap 十次 put 加一次 writeValueAsString，
+    // put 的顺序就是线上键序、却没有任何东西锁着它（§1.2 建锁之前，改一行顺序全仓不红）。
+    // 形状现在整体住在 RankingViews.RecommendSlotView，本类只调它的 from()。
 }

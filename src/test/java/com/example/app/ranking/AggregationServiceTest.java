@@ -69,13 +69,14 @@ class AggregationServiceTest {
     static final class FakeCache implements RankingCache {
         int invalidateCount;
 
+        // 两个方法体本就返回空/什么都不做，改动只在形参表（add-typed-controller-responses §5.6）。
         @Override
-        public java.util.Optional<String> get(String key) {
+        public <T> java.util.Optional<List<T>> get(String key, Class<T> type) {
             return java.util.Optional.empty();
         }
 
         @Override
-        public void put(String key, String value) {
+        public void put(String key, List<?> items) {
         }
 
         @Override

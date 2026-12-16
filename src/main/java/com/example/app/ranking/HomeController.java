@@ -1,5 +1,6 @@
 package com.example.app.ranking;
 
+import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * add-homepage-data-aggregation：公开读接口（契约 contracts/home-ranking.openapi.yaml）。
  * limit 以原始字符串接收再手解——非数字/越界统一 INVALID_LIMIT 422，不走 Spring 的
- * 类型转换 400；榜单体是 RankingService 产出的缓存体，这里只加 X-Cache 与 Content-Type。
+ * 类型转换 400；榜单载荷是 {@link RankingService} 产出的 {@link RankingViews} 视图列表（缓存里装的
+ * 也是它，见 {@link RankingCache} 类注），本类只加 X-Cache 与显式 Content-Type，序列化交给 MVC 的
+ * 消息转换器。改造前这里返回 {@code ResponseEntity<String>}、序列化在服务层手工完成，
+ * add-typed-controller-responses design D-2 把两者换了位置。
  */
 @RestController
 @RequestMapping("/api/home")
@@ -27,20 +31,22 @@ class HomeController {
     }
 
     @GetMapping("/top-spots")
-    ResponseEntity<String> topSpots(@RequestParam(name = "limit", required = false) String limit) {
+    ResponseEntity<List<RankingViews.TopSpotItem>> topSpots(
+            @RequestParam(name = "limit", required = false) String limit) {
         return respond(rankings.topSpots(parseLimit(limit)));
     }
 
     @GetMapping("/hot-posts")
-    ResponseEntity<String> hotPosts(@RequestParam(name = "limit", required = false) String limit) {
+    ResponseEntity<List<RankingViews.HotPostItem>> hotPosts(
+            @RequestParam(name = "limit", required = false) String limit) {
         return respond(rankings.hotPosts(parseLimit(limit)));
     }
 
-    private static ResponseEntity<String> respond(RankingService.RankedBody body) {
+    private static <T> ResponseEntity<List<T>> respond(RankingService.RankedBody<T> body) {
         return ResponseEntity.ok()
                 .header("X-Cache", body.cacheHit() ? "HIT" : "MISS")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body.json());
+                .body(body.items());
     }
 
     private static int parseLimit(String raw) {

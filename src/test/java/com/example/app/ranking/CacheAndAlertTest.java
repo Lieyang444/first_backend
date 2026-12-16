@@ -76,8 +76,10 @@ class CacheAndAlertTest {
 
         @Test
         void cacheThrows_rankingStill200AndCacheErrorAlerted() throws Exception {
-            when(cache.get(anyString())).thenThrow(new IllegalStateException("cache down"));
-            Mockito.doThrow(new IllegalStateException("cache down")).when(cache).put(anyString(), anyString());
+            // 两个匹配器跟随 add-typed-controller-responses §5.4 的新端口签名（get 多一个 Class<T>、
+            // put 的 String 换 List<?>）；打桩语义与下面的 times(1) 断言均未变。
+            when(cache.get(anyString(), any())).thenThrow(new IllegalStateException("cache down"));
+            Mockito.doThrow(new IllegalStateException("cache down")).when(cache).put(anyString(), any());
 
             jdbc.update("DELETE FROM recommend_slots");
             jdbc.update("DELETE FROM page_view_stats");

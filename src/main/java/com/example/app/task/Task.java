@@ -5,8 +5,15 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * 任务领域对象，同时是对外视图：字段命名一律 camelCase，恰好七个字段
- * （不含 ownerId/userId 等归属字段，也不含 status/version）。见 spec「任务数据模型」。
+ * 任务<b>领域对象</b>，对外视图见 {@link TaskViews}（change: add-typed-controller-responses §4.2）。
+ *
+ * <p>本类型的组件清单由领域需要决定，不再与线上契约同体。历史上它"同时是对外视图"（原类注就这么写），
+ * 于是给它加 {@code ownerId}／{@code status}／{@code version} 这类纯领域字段会<b>静默扩契约</b>——
+ * {@code TECH_SELECTION.md} B5 要拆的正是这个。今天七个组件恰好等于线上七键，那是历史巧合而非约束：
+ * 领域加字段不必改 {@code TaskViews}，要对外说才改，且必须同时过 {@code TaskViewKeySetTest} 与守卫白名单。
+ *
+ * <p>字段命名一律 camelCase；不含 ownerId/userId 等归属字段，也不含 status/version。
+ * 字段可空性与取值域的权威出处是 spec「任务数据模型」属性总表，不在本类复述。
  */
 public record Task(String taskId,
                    String title,
